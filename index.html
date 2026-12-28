@@ -484,13 +484,30 @@
             <i data-lucide="sliders" class="w-4 h-4 text-slate-600"></i>
             <span>기준정보(품명/공정) 관리</span>
           </button>
+          <button onclick="downloadMachiningExcelTemplate()"
+            class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold border border-slate-300 transition">
+            <i data-lucide="file-down" class="w-4 h-4 text-slate-600"></i>
+            <span>일일생산실적양식(.xlsx) 받기</span>
+          </button>
         </div>
 
-        <button onclick="exportMachiningCSV()"
-          class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
-          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-          <span>가공실적 CSV 내보내기</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>일일생산실적.xlsx 올리기</span>
+            <input type="file" id="machExcelInput" accept=".xlsx,.xls,.csv" onchange="importMachiningExcel(event)" class="hidden" />
+          </label>
+          <button onclick="exportMachiningExcel()"
+            class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>엑셀(.xlsx) 내보내기</span>
+          </button>
+          <button onclick="exportMachiningCSV()"
+            class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>CSV 내보내기</span>
+          </button>
+        </div>
       </div>
 
       <!-- 검색 및 필터 -->
@@ -7182,6 +7199,432 @@
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       showToast(`${filename} 파일이 다운로드되었습니다.`);
+    }
+
+    // ---- 가공실적(일일생산실적) 엑셀 양식 받기 / 업로드 / 내보내기 ----
+    function downloadMachiningExcelTemplate() {
+      if (typeof XLSX === "undefined") {
+        showToast("엑셀 라이브러리(SheetJS)가 로드되지 않았습니다.", "error");
+        return;
+      }
+      try {
+        const sampleDate = document.getElementById("filterMachDate")?.value || getYesterdayDateStr() || "2026-01-01";
+        const [yy, mm] = sampleDate.split("-");
+        const monthNum = Number(mm) || 1;
+
+        const r1 = [`▣ ${monthNum}월 생산현황`];
+        const r2 = [
+          "일자", "품명", "품번", "공정",
+          "설비1", "설비2", "설비3", "설비4", "설비5",
+          "네크\n설비\n시간", "효율\n적용",
+          "주간 생산실적", "", "", "", "", "", "", "", "", "", "", "",
+          "야간 생산실적", "", "", "", "", "", "", "", "", "", "", "",
+          "종합\n성능\n효율"
+        ];
+        const r3 = [
+          "", "", "", "", "", "", "", "", "", "", "",
+          "LOT NO", "LOT NO", "LOT NO", "LOT NO",
+          "작업자", "작업자", "작업자",
+          "시간", "설비대수", "생산수량", "설비시간", "가동율",
+          "LOT NO", "LOT NO", "LOT NO", "LOT NO",
+          "작업자", "작업자", "작업자",
+          "시간", "설비대수", "생산수량", "설비시간", "가동율",
+          ""
+        ];
+        const r4 = new Array(36).fill("");
+
+        const dataRows = state.templates.map(t => {
+          const info = getTemplateMachineInfo(t);
+          const eqs = [0, 1, 2, 3, 4].map(i => (t.eqs && t.eqs[i]) ? t.eqs[i] : "");
+          return [
+            sampleDate, t.product || "", t.partNo || "", t.process || "",
+            eqs[0], eqs[1], eqs[2], eqs[3], eqs[4],
+            Number(t.neckSec) || 0, Number(t.effSec) || 0,
+            "", "", "", "", "", "", "", "", info.count, "", "", "",
+            "", "", "", "", "", "", "", "", info.count, "", "", "",
+            ""
+          ];
+        });
+
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet([r1, r2, r3, r4, ...dataRows]);
+        ws["!merges"] = [
+          { s: { r: 1, c: 0 }, e: { r: 3, c: 0 } },
+          { s: { r: 1, c: 1 }, e: { r: 3, c: 1 } },
+          { s: { r: 1, c: 2 }, e: { r: 3, c: 2 } },
+          { s: { r: 1, c: 3 }, e: { r: 3, c: 3 } },
+          { s: { r: 1, c: 4 }, e: { r: 3, c: 4 } },
+          { s: { r: 1, c: 5 }, e: { r: 3, c: 5 } },
+          { s: { r: 1, c: 6 }, e: { r: 3, c: 6 } },
+          { s: { r: 1, c: 7 }, e: { r: 3, c: 7 } },
+          { s: { r: 1, c: 8 }, e: { r: 3, c: 8 } },
+          { s: { r: 1, c: 9 }, e: { r: 3, c: 9 } },
+          { s: { r: 1, c: 10 }, e: { r: 3, c: 10 } },
+          { s: { r: 1, c: 11 }, e: { r: 1, c: 22 } },
+          { s: { r: 1, c: 23 }, e: { r: 1, c: 34 } },
+          { s: { r: 1, c: 35 }, e: { r: 3, c: 35 } }
+        ];
+        ws["!cols"] = [
+          { wch: 12 }, { wch: 13 }, { wch: 14 }, { wch: 14 },
+          { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 },
+          { wch: 9 }, { wch: 9 },
+          ...Array(12).fill({ wch: 8 }),
+          ...Array(12).fill({ wch: 8 }),
+          { wch: 10 }
+        ];
+        XLSX.utils.book_append_sheet(wb, ws, "가공실적");
+        XLSX.writeFile(wb, `일일생산실적양식_${yy || "2026"}-${String(monthNum).padStart(2, "0")}.xlsx`);
+        showToast("일일생산실적양식(.xlsx) 파일을 내려받았습니다.");
+      } catch (err) {
+        console.error(err);
+        showToast("일일생산실적 양식 생성 중 오류가 발생했습니다.", "error");
+      }
+    }
+
+    function importMachiningExcel(e) {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+      if (typeof XLSX === "undefined") {
+        showToast("엑셀 라이브러리(SheetJS)가 로드되지 않았습니다.", "error");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(ev.target.result), { type: "array", cellDates: true });
+          const sheetName = wb.SheetNames.find(n => /가공|생산실적|생산/.test(n)) || wb.SheetNames[0];
+          const sheet = wb.Sheets[sheetName];
+          const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+
+          const normText = (v) => String(v ?? "").replace(/\s+/g, "").toLowerCase();
+          const parseNum = (v) => {
+            if (typeof v === "number") return isFinite(v) ? v : 0;
+            const cleaned = String(v ?? "").replace(/,/g, "").trim();
+            if (!cleaned) return 0;
+            const n = Number(cleaned);
+            return isFinite(n) ? n : 0;
+          };
+          const formatExcelDate = (rawD) => {
+            if (!rawD) return getYesterdayDateStr();
+            if (rawD instanceof Date && !isNaN(rawD.getTime())) {
+              const yyyy = rawD.getFullYear();
+              const mm = String(rawD.getMonth() + 1).padStart(2, "0");
+              const dd = String(rawD.getDate()).padStart(2, "0");
+              return `${yyyy}-${mm}-${dd}`;
+            }
+            if (typeof rawD === "number" && rawD > 20000 && rawD < 80000) {
+              const dt = new Date(Math.round((rawD - 25569) * 86400 * 1000));
+              if (!isNaN(dt.getTime())) {
+                return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+              }
+            }
+            const s = String(rawD).trim();
+            const m = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
+            if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+            return s.slice(0, 10) || getYesterdayDateStr();
+          };
+          const joinClean = (arr) => arr.map(x => String(x ?? "").trim()).filter(Boolean).join(" / ");
+
+          // 헤더 행 탐지 ('일자' + '품명' + '공정')
+          let headerRowIdx = -1;
+          for (let r = 0; r < Math.min(10, matrix.length); r++) {
+            const rowNorm = (matrix[r] || []).map(normText);
+            if (rowNorm.includes("일자") && rowNorm.includes("품명") && rowNorm.includes("공정")) {
+              headerRowIdx = r;
+              break;
+            }
+          }
+          if (headerRowIdx === -1) {
+            showToast("엑셀에서 '일자 / 품명 / 공정' 헤더 행을 찾을 수 없습니다.", "error");
+            return;
+          }
+
+          const topRow = (matrix[headerRowIdx] || []).map(normText);
+          const subRow = (matrix[headerRowIdx + 1] || []).map(normText);
+          const hasSubHeader = subRow.some(c => c.includes("lot") || c.includes("작업자") || c.includes("생산수량"));
+
+          const makeDedupKey = (item) => [
+            item.date,
+            normText(item.product),
+            normText(item.partNo),
+            normText(item.process),
+            (item.eqs || []).map(normText).filter(Boolean).join("|"),
+            Number(item.dayQty) || 0,
+            Number(item.nightQty) || 0,
+            Number(item.dayHours) || 0,
+            Number(item.nightHours) || 0,
+            normText(item.dayWorkers),
+            normText(item.nightWorkers),
+            normText(item.dayLots),
+            normText(item.nightLots)
+          ].join("::");
+
+          const seenKeys = new Set(state.machining.map(makeDedupKey));
+          let added = 0;
+          let skippedDup = 0;
+          let skippedEmpty = 0;
+          let latestDate = "";
+
+          if (hasSubHeader) {
+            // 일일생산실적양식.xlsx 2단 병합 헤더 구조
+            const colDate = topRow.findIndex(c => c === "일자");
+            const colProduct = topRow.findIndex(c => c === "품명");
+            const colPartNo = topRow.findIndex(c => c === "품번");
+            const colProcess = topRow.findIndex(c => c === "공정");
+            const colEqs = [1, 2, 3, 4, 5].map(n => topRow.findIndex(c => c === `설비${n}`));
+            const colNeck = topRow.findIndex(c => c.includes("네크"));
+            const colEff = topRow.findIndex(c => c.includes("효율적용"));
+
+            let dayStart = topRow.findIndex(c => c.includes("주간"));
+            let nightStart = topRow.findIndex(c => c.includes("야간"));
+            if (dayStart === -1) dayStart = 11;
+            if (nightStart === -1) nightStart = 23;
+
+            const findSubCols = (start, end, matchFn) => {
+              const cols = [];
+              for (let c = start; c < end; c++) {
+                if (matchFn(subRow[c] || "")) cols.push(c);
+              }
+              return cols;
+            };
+
+            const dayEnd = nightStart > dayStart ? nightStart : dayStart + 12;
+            const nightEnd = Math.min(subRow.length, nightStart + 12);
+
+            const dayLotCols = findSubCols(dayStart, dayEnd, s => s.includes("lot"));
+            const dayWorkerCols = findSubCols(dayStart, dayEnd, s => s.includes("작업자"));
+            const dayHourCol = findSubCols(dayStart, dayEnd, s => s === "시간")[0] ?? (dayStart + 7);
+            const dayMcCol = findSubCols(dayStart, dayEnd, s => s.includes("설비대수"))[0] ?? (dayStart + 8);
+            const dayQtyCol = findSubCols(dayStart, dayEnd, s => s.includes("생산수량"))[0] ?? (dayStart + 9);
+
+            const nightLotCols = findSubCols(nightStart, nightEnd, s => s.includes("lot"));
+            const nightWorkerCols = findSubCols(nightStart, nightEnd, s => s.includes("작업자"));
+            const nightHourCol = findSubCols(nightStart, nightEnd, s => s === "시간")[0] ?? (nightStart + 7);
+            const nightMcCol = findSubCols(nightStart, nightEnd, s => s.includes("설비대수"))[0] ?? (nightStart + 8);
+            const nightQtyCol = findSubCols(nightStart, nightEnd, s => s.includes("생산수량"))[0] ?? (nightStart + 9);
+
+            // 병합 헤더 다음의 빈 보조 행까지 건너뛰어 실제 데이터 행 시작점 계산
+            let startRow = headerRowIdx + 2;
+            while (startRow < matrix.length) {
+              const r = matrix[startRow] || [];
+              const prodVal = String(r[colProduct] ?? "").trim();
+              if (prodVal) break;
+              startRow++;
+            }
+
+            for (let r = startRow; r < matrix.length; r++) {
+              const row = matrix[r] || [];
+              const product = String(row[colProduct] ?? "").trim();
+              if (!product) continue;
+
+              const dateStr = formatExcelDate(row[colDate]);
+              const partNo = colPartNo >= 0 ? String(row[colPartNo] ?? "").trim() : "";
+              const process = colProcess >= 0 ? String(row[colProcess] ?? "").trim() : "";
+              const eqs = colEqs.map(idx => (idx >= 0 ? String(row[idx] ?? "").trim() : ""));
+              const neckSec = colNeck >= 0 ? parseNum(row[colNeck]) : 0;
+              const effSec = colEff >= 0 ? Math.max(1, parseNum(row[colEff]) || 1) : 1;
+
+              const dayLots = joinClean(dayLotCols.map(c => row[c]));
+              const dayWorkers = joinClean(dayWorkerCols.map(c => row[c]));
+              const dayHours = parseNum(row[dayHourCol]);
+              const dayMachines = parseNum(row[dayMcCol]);
+              const dayQty = parseNum(row[dayQtyCol]);
+
+              const nightLots = joinClean(nightLotCols.map(c => row[c]));
+              const nightWorkers = joinClean(nightWorkerCols.map(c => row[c]));
+              const nightHours = parseNum(row[nightHourCol]);
+              const nightMachines = parseNum(row[nightMcCol]);
+              const nightQty = parseNum(row[nightQtyCol]);
+
+              // 생산수량이 주/야간 모두 0이고 작업자·LOT도 없는 미가동 템플릿 행은 건너뜀
+              if (dayQty <= 0 && nightQty <= 0) {
+                skippedEmpty++;
+                continue;
+              }
+
+              const eqCount = Math.max(1, eqs.filter(Boolean).length);
+              const candidate = {
+                date: dateStr,
+                product,
+                partNo,
+                process,
+                eqs,
+                neckSec,
+                effSec,
+                dayLots,
+                dayWorkers,
+                dayHours,
+                dayMachines: dayQty > 0 || dayHours > 0 ? Math.max(1, dayMachines || eqCount) : 0,
+                dayQty,
+                nightLots,
+                nightWorkers,
+                nightHours,
+                nightMachines: nightQty > 0 || nightHours > 0 ? Math.max(1, nightMachines || eqCount) : 0,
+                nightQty
+              };
+
+              const key = makeDedupKey(candidate);
+              if (seenKeys.has(key)) {
+                skippedDup++;
+                continue;
+              }
+              seenKeys.add(key);
+
+              state.machining.unshift({
+                id: `m-xl-${Date.now()}-${r}-${Math.random().toString(36).slice(2, 6)}`,
+                ...candidate
+              });
+              if (!latestDate || dateStr > latestDate) latestDate = dateStr;
+              added++;
+            }
+          } else {
+            // 단일 행 플랫 엑셀/CSV 내보내기 파일 호환 파싱
+            const colIdx = (keys) => topRow.findIndex(c => keys.some(k => c.includes(normText(k))));
+            const colDate = colIdx(["일자"]);
+            const colProduct = colIdx(["품명", "제품명"]);
+            const colPartNo = colIdx(["품번"]);
+            const colProcess = colIdx(["공정"]);
+            const colEq = colIdx(["설비"]);
+            const colNeck = colIdx(["네크"]);
+            const colEff = colIdx(["효율적용"]);
+            const colDayLots = colIdx(["주간lot"]);
+            const colDayWorkers = colIdx(["주간작업자"]);
+            const colDayHours = colIdx(["주간시간"]);
+            const colDayMc = colIdx(["주간대수"]);
+            const colDayQty = colIdx(["주간수량"]);
+            const colNightLots = colIdx(["야간lot"]);
+            const colNightWorkers = colIdx(["야간작업자"]);
+            const colNightHours = colIdx(["야간시간"]);
+            const colNightMc = colIdx(["야간대수"]);
+            const colNightQty = colIdx(["야간수량"]);
+
+            for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+              const row = matrix[r] || [];
+              const product = colProduct >= 0 ? String(row[colProduct] ?? "").trim() : "";
+              if (!product) continue;
+
+              const dateStr = formatExcelDate(row[colDate]);
+              const eqTokens = (colEq >= 0 ? String(row[colEq] ?? "") : "").split(/[\/,]+/).map(s => s.trim()).filter(Boolean);
+              const eqs = [0, 1, 2, 3, 4].map(i => eqTokens[i] || "");
+              const dayQty = colDayQty >= 0 ? parseNum(row[colDayQty]) : 0;
+              const nightQty = colNightQty >= 0 ? parseNum(row[colNightQty]) : 0;
+              if (dayQty <= 0 && nightQty <= 0) {
+                skippedEmpty++;
+                continue;
+              }
+
+              const eqCount = Math.max(1, eqs.filter(Boolean).length);
+              const candidate = {
+                date: dateStr,
+                product,
+                partNo: colPartNo >= 0 ? String(row[colPartNo] ?? "").trim() : "",
+                process: colProcess >= 0 ? String(row[colProcess] ?? "").trim() : "",
+                eqs,
+                neckSec: colNeck >= 0 ? parseNum(row[colNeck]) : 0,
+                effSec: colEff >= 0 ? Math.max(1, parseNum(row[colEff]) || 1) : 1,
+                dayLots: colDayLots >= 0 ? String(row[colDayLots] ?? "").trim() : "",
+                dayWorkers: colDayWorkers >= 0 ? String(row[colDayWorkers] ?? "").trim() : "",
+                dayHours: colDayHours >= 0 ? parseNum(row[colDayHours]) : 0,
+                dayMachines: colDayMc >= 0 ? parseNum(row[colDayMc]) : (dayQty > 0 ? eqCount : 0),
+                dayQty,
+                nightLots: colNightLots >= 0 ? String(row[colNightLots] ?? "").trim() : "",
+                nightWorkers: colNightWorkers >= 0 ? String(row[colNightWorkers] ?? "").trim() : "",
+                nightHours: colNightHours >= 0 ? parseNum(row[colNightHours]) : 0,
+                nightMachines: colNightMc >= 0 ? parseNum(row[colNightMc]) : (nightQty > 0 ? eqCount : 0),
+                nightQty
+              };
+
+              const key = makeDedupKey(candidate);
+              if (seenKeys.has(key)) {
+                skippedDup++;
+                continue;
+              }
+              seenKeys.add(key);
+
+              state.machining.unshift({
+                id: `m-xl-${Date.now()}-${r}-${Math.random().toString(36).slice(2, 6)}`,
+                ...candidate
+              });
+              if (!latestDate || dateStr > latestDate) latestDate = dateStr;
+              added++;
+            }
+          }
+
+          if (added > 0) {
+            if (latestDate) {
+              const pDate = document.getElementById("machPeriodDate");
+              const pWeek = document.getElementById("machPeriodWeekAnchor");
+              const pMonth = document.getElementById("machPeriodMonth");
+              const pYear = document.getElementById("machPeriodYear");
+              if (pDate) pDate.value = latestDate;
+              if (pWeek) pWeek.value = latestDate;
+              if (pMonth) pMonth.value = latestDate.slice(0, 7);
+              if (pYear) {
+                populateDashYearOptions();
+                pYear.value = latestDate.slice(0, 4);
+              }
+            }
+            saveAllState();
+            renderMachiningTable();
+            renderDashboard();
+            const parts = [`가공실적 ${added}건 업로드 완료`];
+            if (skippedDup > 0) parts.push(`중복 ${skippedDup}건 제외`);
+            if (skippedEmpty > 0) parts.push(`미가동 ${skippedEmpty}행 제외`);
+            showToast(parts.join(" · "), "success");
+          } else if (skippedDup > 0) {
+            showToast(`업로드한 ${skippedDup}건이 모두 기존 실적과 중복되어 건너뛰었습니다.`, "warning");
+          } else {
+            showToast("업로드할 유효 생산실적(주/야간 생산수량 > 0) 행을 찾지 못했습니다.", "warning");
+          }
+        } catch (err) {
+          console.error(err);
+          showToast("일일생산실적 엑셀 업로드 중 오류가 발생했습니다.", "error");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function exportMachiningExcel() {
+      if (typeof XLSX === "undefined") {
+        showToast("엑셀 라이브러리(SheetJS)가 로드되지 않았습니다.", "error");
+        return;
+      }
+      try {
+        const rows = getFilteredMachining().map(r => {
+          const m = calcRecordMetrics(r);
+          return {
+            "일자": r.date,
+            "품명": r.product,
+            "품번": r.partNo,
+            "공정": r.process,
+            "설비": (r.eqs || []).filter(Boolean).join("/"),
+            "네크(s)": Number(r.neckSec) || 0,
+            "효율적용(s)": Number(r.effSec) || 0,
+            "주간LOT": r.dayLots || "",
+            "주간작업자": r.dayWorkers || "",
+            "주간시간": Number(r.dayHours) || 0,
+            "주간대수": Number(r.dayMachines) || 0,
+            "주간수량": Number(r.dayQty) || 0,
+            "주간가동율(%)": Number(m.dayUtil.toFixed(1)),
+            "야간LOT": r.nightLots || "",
+            "야간작업자": r.nightWorkers || "",
+            "야간시간": Number(r.nightHours) || 0,
+            "야간대수": Number(r.nightMachines) || 0,
+            "야간수량": Number(r.nightQty) || 0,
+            "야간가동율(%)": Number(m.nightUtil.toFixed(1)),
+            "종합효율(%)": Number(m.avgEff.toFixed(1))
+          };
+        });
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "가공실적");
+        XLSX.writeFile(wb, `가공실적_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        showToast("가공실적 엑셀(.xlsx) 파일을 내려받았습니다.");
+      } catch (err) {
+        console.error(err);
+        showToast("엑셀 내보내기 오류", "error");
+      }
     }
 
     function exportMachiningCSV() {
