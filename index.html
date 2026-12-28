@@ -674,6 +674,11 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openInspItemsModal()"
+            class="flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">
+            <i data-lucide="package-plus" class="w-4 h-4"></i>
+            <span>품명 추가/관리</span>
+          </button>
           <button type="button" onclick="openInspectionFormModal()"
             class="flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold shadow-sm transition">
             <i data-lucide="plus-circle" class="w-4 h-4"></i>
@@ -697,9 +702,16 @@
             </h3>
             <p class="text-xs text-slate-500 mt-0.5">해당 일자·주/야간·라인의 품목별 생산수량과 근무시간, 작업자를 입력 후 저장하세요.</p>
           </div>
-          <div class="flex items-center gap-3 bg-violet-50 px-3 py-1.5 rounded-lg border border-violet-200">
-            <span class="text-xs font-bold text-violet-800">라인 합계수량:</span>
-            <span id="inspBatchTotalQty" class="text-lg font-extrabold text-violet-700 tabular-nums">0 EA</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openInspItemsModal(document.getElementById('inspLineSelect')?.value)"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold transition">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>품명 추가</span>
+            </button>
+            <div class="flex items-center gap-3 bg-violet-50 px-3 py-1.5 rounded-lg border border-violet-200">
+              <span class="text-xs font-bold text-violet-800">라인 합계수량:</span>
+              <span id="inspBatchTotalQty" class="text-lg font-extrabold text-violet-700 tabular-nums">0 EA</span>
+            </div>
           </div>
         </div>
 
@@ -1901,9 +1913,16 @@
               <div class="text-xs font-extrabold text-violet-700 uppercase tracking-wider">2. 품목별 검사포장 수량 입력 (EA)</div>
               <p class="text-[11px] text-slate-500 mt-0.5">생산수량이 있는 품목만 입력하면 됩니다. (미입력 또는 0은 제외)</p>
             </div>
-            <div class="flex items-center gap-2 bg-violet-50 px-3 py-1.5 rounded-lg border border-violet-200">
-              <span class="text-xs font-bold text-violet-800">라인 합계수량:</span>
-              <span id="inspModalTotalQty" class="text-base font-extrabold text-violet-700 tabular-nums">0 EA</span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="openInspItemsModal(document.getElementById('inspModalLine')?.value)"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-bold transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                <span>품명 추가</span>
+              </button>
+              <div class="flex items-center gap-2 bg-violet-50 px-3 py-1.5 rounded-lg border border-violet-200">
+                <span class="text-xs font-bold text-violet-800">라인 합계수량:</span>
+                <span id="inspModalTotalQty" class="text-base font-extrabold text-violet-700 tabular-nums">0 EA</span>
+              </div>
             </div>
           </div>
 
@@ -1925,6 +1944,90 @@
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- 2-C. 검사포장 품명 추가/관리 모달 -->
+  <div id="modalInspItems" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[60] hidden items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+          <i data-lucide="package-plus" class="w-5 h-5 text-indigo-400"></i>
+          <span>검사포장 품명 추가 / 관리</span>
+        </h3>
+        <button type="button" onclick="closeModal('modalInspItems')" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <form id="formInspItem" onsubmit="handleSaveInspItem(event)" class="bg-indigo-50/70 p-3.5 rounded-xl border border-indigo-200 space-y-2.5">
+          <input type="hidden" id="inspItemEditOrigLine" value="" />
+          <input type="hidden" id="inspItemEditOrigName" value="" />
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="inspItemFormModeLabel" class="text-xs font-extrabold text-indigo-800 flex items-center gap-1.5">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+              <span>신규 품명 추가</span>
+            </span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btnCancelInspItemEdit" onclick="cancelEditInspItem()"
+                class="hidden text-xs font-bold text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded-md bg-white border border-slate-300 transition">
+                수정 취소
+              </button>
+              <button type="button" onclick="resetInspItemsToDefault()"
+                class="text-xs font-bold text-rose-700 hover:text-rose-900 px-2.5 py-1 rounded-md bg-white border border-rose-200 transition">
+                기본 목록 복원
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <div class="sm:col-span-5">
+              <label for="inspItemLine" class="block text-[11px] font-bold text-slate-700 mb-1">라인 구분 *</label>
+              <select id="inspItemLine" required
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold bg-white focus:ring-2 focus:ring-indigo-500">
+              </select>
+            </div>
+            <div class="sm:col-span-5">
+              <label for="inspItemName" class="block text-[11px] font-bold text-slate-700 mb-1">품명 *</label>
+              <input type="text" id="inspItemName" required placeholder="예: NEW SHAFT, E41G COVER"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-extrabold bg-white focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" id="btnSubmitInspItem"
+                class="w-full py-2 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                + 품명 추가
+              </button>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500">추가한 품명은 일괄 입력, 신규 등록 모달, 매트릭스 및 CSV 내보내기에 즉시 반영되며 자동 저장됩니다.</p>
+        </form>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div id="inspItemsFilterPills" class="flex flex-wrap items-center gap-1.5"></div>
+          <span id="inspItemsCountBadge" class="text-[11px] font-bold text-slate-500"></span>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl bg-white max-h-80">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead class="bg-slate-100 sticky top-0 border-b border-slate-200 z-10">
+              <tr>
+                <th class="py-2 px-3 font-bold text-slate-700 w-44">라인</th>
+                <th class="py-2 px-3 font-bold text-slate-700">품명</th>
+                <th class="py-2 px-3 font-bold text-slate-700 text-center w-28">관리</th>
+              </tr>
+            </thead>
+            <tbody id="inspItemsListBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+        <button type="button" onclick="closeModal('modalInspItems')"
+          class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">
+          닫기
+        </button>
+      </div>
     </div>
   </div>
 
@@ -3175,13 +3278,14 @@
       { id: "m-123", date: "2026-01-01", product: "F39", partNo: "F39-30210", process: "드릴보링", eqs: ["MV-36", "MV-37", "", "", ""], neckSec: 150, effSec: 208, dayLots: "F39-01", dayWorkers: "김성환", dayHours: 9.5, dayMachines: 2, dayQty: 158, nightLots: "F39-02", nightWorkers: "최백호", nightHours: 9.5, nightMachines: 2, nightQty: 152 }
     ];
 
-    const INSP_LINES = [
+    const DEFAULT_INSP_LINES = [
       { line: "1호기 세척 검사 포장", items: ["E41G LH기어", "ZF AWD", "LU2", "E2 SHAFT", "E41G CASE", "E41G COVER", "F39 CASE", "하중전달키"] },
       { line: "2호기 세척 검사 포장", items: ["E2 SHAFT", "C1UX CASE", "C1UX SHAFT", "RAM1500", "XC60", "SX2", "ZF AWD (호빙X)", "ZF FWD", "K7", "Q200", "LU2", "SK81", "648 CASE", "648 COVER", "GAZ ASSY", "M6CF3-1"] },
       { line: "완성 ZF 전용 세척기", items: ["ZF AWD", "ZF FWD"] },
       { line: "이튼 검사 포장", items: ["HR PE", "EURO PU", "HM", "IS12", "SK81", "M&M", "Q100 (Q200)", "Q200 (Q201)", "K7", "LU2", "TQ47", "TQ43", "HR6.0"] },
       { line: "세이프 런치", items: ["RAM1500", "ZF FWD", "ZF AWD", "SX2", "C1UX SHAFT", "C1UX CASE", "XC60"] }
     ];
+    let INSP_LINES = JSON.parse(JSON.stringify(DEFAULT_INSP_LINES));
 
     const DOWNTIME_REASONS = [
       "라인교체", "공구교체", "설비수리", "설비보정", "결품대기",
@@ -4229,6 +4333,7 @@
       TEMPLATES: "mes_v5_templates_v1",
       MACHINING: "mes_v5_machining_v1",
       INSPECTION: "mes_v5_inspection_v1",
+      INSP_LINES: "mes_v6_insp_lines_v1",
       DOWNTIME: "mes_v5_downtime_v1",
       EQ_LIST: "mes_v5_eq_list_v3",
       DEFECTS: "mes_v5_defects_v1",
@@ -4247,6 +4352,7 @@
       machining: [],
       selectedMachiningIds: [],
       inspection: [],
+      inspLines: [],
       selectedInspMatrixKeys: [],
       selectedInspPeriodKeys: [],
       downtime: [],
@@ -4494,6 +4600,7 @@
         const savedTpl = localStorage.getItem(STORAGE_KEYS.TEMPLATES);
         const savedMach = localStorage.getItem(STORAGE_KEYS.MACHINING);
         const savedInsp = localStorage.getItem(STORAGE_KEYS.INSPECTION);
+        const savedInspLines = localStorage.getItem(STORAGE_KEYS.INSP_LINES);
         const savedDown = localStorage.getItem(STORAGE_KEYS.DOWNTIME);
         const savedEq = localStorage.getItem(STORAGE_KEYS.EQ_LIST);
         const savedDef = localStorage.getItem(STORAGE_KEYS.DEFECTS);
@@ -4545,6 +4652,20 @@
           ...r,
           shift: r?.shift === "야간" ? "야간" : "주간"
         }));
+
+        const parsedInspLines = savedInspLines ? JSON.parse(savedInspLines) : null;
+        if (Array.isArray(parsedInspLines) && parsedInspLines.length > 0) {
+          state.inspLines = DEFAULT_INSP_LINES.map(defLine => {
+            const found = parsedInspLines.find(p => p && p.line === defLine.line);
+            const items = Array.isArray(found?.items)
+              ? Array.from(new Set(found.items.map(x => String(x || "").trim()).filter(Boolean)))
+              : defLine.items.slice();
+            return { line: defLine.line, items };
+          });
+        } else {
+          state.inspLines = JSON.parse(JSON.stringify(DEFAULT_INSP_LINES));
+        }
+        INSP_LINES = state.inspLines;
         const rawDown = savedDown ? JSON.parse(savedDown) : JSON.parse(JSON.stringify(INIT_DOWNTIME));
         state.downtime = (Array.isArray(rawDown) ? rawDown : []).map(r => ({
           ...r,
@@ -4593,6 +4714,8 @@
         state.templates = JSON.parse(JSON.stringify(PROC_TEMPLATES));
         state.machining = JSON.parse(JSON.stringify(INIT_RECORDS));
         state.inspection = JSON.parse(JSON.stringify(INIT_INSPECTION));
+        state.inspLines = JSON.parse(JSON.stringify(DEFAULT_INSP_LINES));
+        INSP_LINES = state.inspLines;
         state.downtime = JSON.parse(JSON.stringify(INIT_DOWNTIME));
         state.eqList = JSON.parse(JSON.stringify(DEFAULT_EQ_LIST));
         EQ_LIST = state.eqList;
@@ -4612,10 +4735,12 @@
       EQ_LIST = state.eqList;
       DEFECT_TYPE_CODES = state.defectTypeCodes;
       DEFECT_LOCATIONS = state.defectLocCodes;
+      if (Array.isArray(state.inspLines) && state.inspLines.length > 0) INSP_LINES = state.inspLines;
       try {
         localStorage.setItem(STORAGE_KEYS.TEMPLATES, JSON.stringify(state.templates));
         localStorage.setItem(STORAGE_KEYS.MACHINING, JSON.stringify(state.machining));
         localStorage.setItem(STORAGE_KEYS.INSPECTION, JSON.stringify(state.inspection));
+        localStorage.setItem(STORAGE_KEYS.INSP_LINES, JSON.stringify(state.inspLines));
         localStorage.setItem(STORAGE_KEYS.DOWNTIME, JSON.stringify(state.downtime));
         localStorage.setItem(STORAGE_KEYS.EQ_LIST, JSON.stringify(state.eqList));
         localStorage.setItem(STORAGE_KEYS.DEFECTS, JSON.stringify(state.defects));
@@ -7148,6 +7273,7 @@
         templates: state.templates,
         machining: state.machining,
         inspection: state.inspection,
+        inspLines: state.inspLines,
         downtime: state.downtime,
         eqList: state.eqList,
         defects: state.defects,
@@ -7183,6 +7309,16 @@
           if (Array.isArray(data.templates)) state.templates = data.templates;
           if (Array.isArray(data.machining)) state.machining = data.machining;
           if (Array.isArray(data.inspection)) state.inspection = data.inspection.map(r => ({ ...r, shift: r?.shift === "야간" ? "야간" : "주간" }));
+          if (Array.isArray(data.inspLines) && data.inspLines.length > 0) {
+            state.inspLines = DEFAULT_INSP_LINES.map(defLine => {
+              const found = data.inspLines.find(p => p && p.line === defLine.line);
+              const items = Array.isArray(found?.items)
+                ? Array.from(new Set(found.items.map(x => String(x || "").trim()).filter(Boolean)))
+                : defLine.items.slice();
+              return { line: defLine.line, items };
+            });
+            INSP_LINES = state.inspLines;
+          }
           if (Array.isArray(data.downtime)) state.downtime = data.downtime.map(r => ({ ...r, stoppedMachines: Math.max(1, Number(r.stoppedMachines) || 1), isAllStop: Boolean(r.isAllStop) }));
           if (Array.isArray(data.eqList)) state.eqList = data.eqList.map(normalizeEqItem).filter(Boolean);
           if (Array.isArray(data.defects)) state.defects = data.defects;
@@ -7215,6 +7351,8 @@
           state.templates = JSON.parse(JSON.stringify(PROC_TEMPLATES));
           state.machining = JSON.parse(JSON.stringify(INIT_RECORDS));
           state.inspection = JSON.parse(JSON.stringify(INIT_INSPECTION));
+          state.inspLines = JSON.parse(JSON.stringify(DEFAULT_INSP_LINES));
+          INSP_LINES = state.inspLines;
           state.downtime = JSON.parse(JSON.stringify(INIT_DOWNTIME));
           state.eqList = JSON.parse(JSON.stringify(DEFAULT_EQ_LIST));
           state.defects = JSON.parse(JSON.stringify(INIT_DEFECTS));
@@ -8116,7 +8254,7 @@
     // ==================== 검사포장실적 폼 · 매트릭스 · 집계 ====================
     function initInspectionDropdowns() {
       const optionsHtml = INSP_LINES.map(l => `<option value="${escapeAttr(l.line)}">${escapeAttr(l.line)}</option>`).join("");
-      ["inspLineSelect", "inspModalLine"].forEach(id => {
+      ["inspLineSelect", "inspModalLine", "inspItemLine"].forEach(id => {
         const sel = document.getElementById(id);
         if (!sel) return;
         const prev = sel.value;
@@ -8227,6 +8365,263 @@
       renderDashboard();
       const totalSavedQty = Object.values(quantities).reduce((a, b) => a + (Number(b) || 0), 0);
       showToast(`${dateStr} · ${shiftVal} · ${lineName} 실적 저장 완료 (합계 ${totalSavedQty.toLocaleString()} EA)`);
+    }
+
+    // ---- 검사포장 품명 추가/관리 모달 제어 ----
+    let inspItemsFilterLine = "전체";
+
+    function openInspItemsModal(defaultLine = null) {
+      initInspectionDropdowns();
+      cancelEditInspItem();
+      const targetLine = defaultLine && INSP_LINES.some(l => l.line === defaultLine)
+        ? defaultLine
+        : (document.getElementById("inspLineSelect")?.value || INSP_LINES[0].line);
+      const lineSel = document.getElementById("inspItemLine");
+      if (lineSel) lineSel.value = targetLine;
+      inspItemsFilterLine = defaultLine && INSP_LINES.some(l => l.line === defaultLine) ? defaultLine : "전체";
+      renderInspItemsFilterPills();
+      renderInspItemsModalList();
+      openModal("modalInspItems");
+      setTimeout(() => document.getElementById("inspItemName")?.focus(), 80);
+    }
+
+    function setInspItemsFilterLine(lineName) {
+      inspItemsFilterLine = lineName || "전체";
+      renderInspItemsFilterPills();
+      renderInspItemsModalList();
+    }
+
+    function renderInspItemsFilterPills() {
+      const container = document.getElementById("inspItemsFilterPills");
+      if (!container) return;
+      const lines = ["전체", ...INSP_LINES.map(l => l.line)];
+      container.innerHTML = lines.map(name => {
+        const active = inspItemsFilterLine === name;
+        const count = name === "전체"
+          ? INSP_LINES.reduce((acc, l) => acc + l.items.length, 0)
+          : (INSP_LINES.find(l => l.line === name)?.items.length || 0);
+        const cls = active
+          ? "bg-indigo-600 text-white border-indigo-600"
+          : "bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200";
+        return `<button type="button" onclick="setInspItemsFilterLine(${JSON.stringify(name).replace(/"/g, '&quot;')})"
+          class="px-2.5 py-1 rounded-full border text-[11px] font-bold transition ${cls}">
+          ${escapeAttr(name)} <span class="opacity-80">(${count})</span>
+        </button>`;
+      }).join("");
+    }
+
+    function renderInspItemsModalList() {
+      const tbody = document.getElementById("inspItemsListBody");
+      const badge = document.getElementById("inspItemsCountBadge");
+      if (!tbody) return;
+      const rows = [];
+      INSP_LINES.forEach(l => {
+        if (inspItemsFilterLine !== "전체" && l.line !== inspItemsFilterLine) return;
+        l.items.forEach(itemName => {
+          rows.push({ line: l.line, item: itemName });
+        });
+      });
+      if (badge) badge.textContent = `표시 품명: ${rows.length}건`;
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-slate-400">등록된 품명이 없습니다.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = rows.map(r => {
+        const lineArg = JSON.stringify(r.line).replace(/"/g, "&quot;");
+        const itemArg = JSON.stringify(r.item).replace(/"/g, "&quot;");
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-semibold text-slate-600 whitespace-nowrap">${escapeAttr(r.line)}</td>
+            <td class="py-2 px-3 font-extrabold text-slate-900">${escapeAttr(r.item)}</td>
+            <td class="py-2 px-3 text-center whitespace-nowrap">
+              <button type="button" onclick="editInspItem(${lineArg}, ${itemArg})"
+                class="px-2 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold mr-1">수정</button>
+              <button type="button" onclick="deleteInspItem(${lineArg}, ${itemArg})"
+                class="px-2 py-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold">삭제</button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    function editInspItem(lineName, itemName) {
+      document.getElementById("inspItemEditOrigLine").value = lineName;
+      document.getElementById("inspItemEditOrigName").value = itemName;
+      const lineSel = document.getElementById("inspItemLine");
+      const nameInp = document.getElementById("inspItemName");
+      if (lineSel) lineSel.value = lineName;
+      if (nameInp) {
+        nameInp.value = itemName;
+        nameInp.focus();
+      }
+      const modeLbl = document.getElementById("inspItemFormModeLabel");
+      if (modeLbl) modeLbl.innerHTML = `<i data-lucide="edit-3" class="w-3.5 h-3.5"></i><span>품명 수정 (${escapeAttr(itemName)})</span>`;
+      const btnSubmit = document.getElementById("btnSubmitInspItem");
+      if (btnSubmit) btnSubmit.textContent = "수정 저장";
+      document.getElementById("btnCancelInspItemEdit")?.classList.remove("hidden");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function cancelEditInspItem() {
+      const origLine = document.getElementById("inspItemEditOrigLine");
+      const origName = document.getElementById("inspItemEditOrigName");
+      if (origLine) origLine.value = "";
+      if (origName) origName.value = "";
+      const nameInp = document.getElementById("inspItemName");
+      if (nameInp) nameInp.value = "";
+      const modeLbl = document.getElementById("inspItemFormModeLabel");
+      if (modeLbl) modeLbl.innerHTML = `<i data-lucide="plus-circle" class="w-3.5 h-3.5"></i><span>신규 품명 추가</span>`;
+      const btnSubmit = document.getElementById("btnSubmitInspItem");
+      if (btnSubmit) btnSubmit.textContent = "+ 품명 추가";
+      document.getElementById("btnCancelInspItemEdit")?.classList.add("hidden");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function syncInspViewsAfterItemChange(renamedInfo = null) {
+      // 현재 화면에 입력 중인 수량을 보존하면서 재렌더링
+      const batchTyped = {};
+      document.querySelectorAll("#inspItemsGrid input[data-item]").forEach(inp => {
+        const key = inp.getAttribute("data-item");
+        const val = Number(inp.value) || 0;
+        if (key && val > 0) batchTyped[key] = val;
+      });
+      const modalEl = document.getElementById("modalInspection");
+      const isModalOpen = modalEl && !modalEl.classList.contains("hidden");
+      const modalTyped = {};
+      if (isModalOpen) {
+        document.querySelectorAll("#inspModalItemsGrid input[data-modal-item]").forEach(inp => {
+          const key = inp.getAttribute("data-modal-item");
+          const val = Number(inp.value) || 0;
+          if (key && val > 0) modalTyped[key] = val;
+        });
+      }
+      if (renamedInfo) {
+        if (batchTyped[renamedInfo.oldName] !== undefined) {
+          batchTyped[renamedInfo.newName] = batchTyped[renamedInfo.oldName];
+          delete batchTyped[renamedInfo.oldName];
+        }
+        if (modalTyped[renamedInfo.oldName] !== undefined) {
+          modalTyped[renamedInfo.newName] = modalTyped[renamedInfo.oldName];
+          delete modalTyped[renamedInfo.oldName];
+        }
+      }
+
+      saveAllState();
+      initInspectionDropdowns();
+      loadInspectionBatchForm();
+      document.querySelectorAll("#inspItemsGrid input[data-item]").forEach(inp => {
+        const key = inp.getAttribute("data-item");
+        if (key && batchTyped[key] !== undefined) inp.value = batchTyped[key];
+      });
+      recalcInspectionBatchTotal();
+
+      if (isModalOpen) {
+        const modalLine = document.getElementById("inspModalLine")?.value || INSP_LINES[0].line;
+        renderInspModalItemsGrid(modalLine, modalTyped);
+      }
+
+      renderInspectionMatrix();
+      renderInspectionPeriodSummary();
+      renderInspItemsFilterPills();
+      renderInspItemsModalList();
+    }
+
+    function handleSaveInspItem(e) {
+      e.preventDefault();
+      const origLine = (document.getElementById("inspItemEditOrigLine")?.value || "").trim();
+      const origName = (document.getElementById("inspItemEditOrigName")?.value || "").trim();
+      const targetLine = (document.getElementById("inspItemLine")?.value || "").trim();
+      const newName = (document.getElementById("inspItemName")?.value || "").trim();
+
+      if (!targetLine || !newName) {
+        showToast("라인과 품명을 입력하세요.", "error");
+        return;
+      }
+
+      const lineObj = state.inspLines.find(l => l.line === targetLine);
+      if (!lineObj) {
+        showToast("선택한 라인을 찾을 수 없습니다.", "error");
+        return;
+      }
+
+      const isEdit = Boolean(origLine && origName);
+      if (isEdit) {
+        const isSameSlot = origLine === targetLine && origName === newName;
+        if (!isSameSlot && lineObj.items.includes(newName)) {
+          showToast(`"${targetLine}" 라인에 이미 "${newName}" 품명이 존재합니다.`, "error");
+          return;
+        }
+        const srcLineObj = state.inspLines.find(l => l.line === origLine);
+        if (srcLineObj) {
+          const idx = srcLineObj.items.indexOf(origName);
+          if (origLine === targetLine) {
+            if (idx !== -1) srcLineObj.items[idx] = newName;
+            if (origName !== newName) {
+              state.inspection.forEach(rec => {
+                if (rec.line === targetLine && rec.quantities && rec.quantities[origName] !== undefined) {
+                  rec.quantities[newName] = (Number(rec.quantities[newName]) || 0) + (Number(rec.quantities[origName]) || 0);
+                  delete rec.quantities[origName];
+                }
+              });
+            }
+          } else {
+            if (idx !== -1) srcLineObj.items.splice(idx, 1);
+            lineObj.items.push(newName);
+          }
+        }
+        cancelEditInspItem();
+        syncInspViewsAfterItemChange(origLine === targetLine && origName !== newName ? { oldName: origName, newName } : null);
+        showToast(`품명이 "${newName}"(으)로 수정되었습니다.`);
+      } else {
+        if (lineObj.items.includes(newName)) {
+          showToast(`"${targetLine}" 라인에 이미 "${newName}" 품명이 등록되어 있습니다.`, "error");
+          return;
+        }
+        lineObj.items.push(newName);
+        document.getElementById("inspItemName").value = "";
+        syncInspViewsAfterItemChange();
+        showToast(`"${targetLine}" 라인에 "${newName}" 품명이 추가되었습니다.`);
+        document.getElementById("inspItemName")?.focus();
+      }
+    }
+
+    function deleteInspItem(lineName, itemName) {
+      if (!requireAdmin("검사포장 품명 삭제")) return;
+      showCustomConfirm(`"${lineName}" 라인에서 "${itemName}" 품목을 목록에서 삭제하시겠습니까?
+(기존 저장된 실적 수량 기록은 유지됩니다.)`, {
+        title: "검사포장 품명 삭제",
+        okText: "삭제",
+        danger: true,
+        onResult: (ok) => {
+          if (!ok) return;
+          const lineObj = state.inspLines.find(l => l.line === lineName);
+          if (!lineObj) return;
+          lineObj.items = lineObj.items.filter(x => x !== itemName);
+          if (document.getElementById("inspItemEditOrigLine")?.value === lineName &&
+              document.getElementById("inspItemEditOrigName")?.value === itemName) {
+            cancelEditInspItem();
+          }
+          syncInspViewsAfterItemChange();
+          showToast(`"${itemName}" 품명이 삭제되었습니다.`);
+        }
+      });
+    }
+
+    function resetInspItemsToDefault() {
+      if (!requireAdmin("검사포장 품명 기본 목록 복원")) return;
+      showCustomConfirm("검사포장 5개 라인의 품명 목록을 초기 기본값으로 복원하시겠습니까?", {
+        title: "기본 품명 목록 복원",
+        okText: "기본값 복원",
+        danger: true,
+        onResult: (ok) => {
+          if (!ok) return;
+          state.inspLines = JSON.parse(JSON.stringify(DEFAULT_INSP_LINES));
+          INSP_LINES = state.inspLines;
+          cancelEditInspItem();
+          inspItemsFilterLine = "전체";
+          syncInspViewsAfterItemChange();
+          showToast("검사포장 품명 목록이 기본값으로 복원되었습니다.");
+        }
+      });
     }
 
     // ---- 검사포장실적 신규 등록/수정 모달 제어 ----
