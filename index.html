@@ -138,33 +138,6 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
-  <!-- 실행 시 PIN 로그인 -->
-  <div id="modalLaunchLogin"
-    class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/95 backdrop-blur-sm">
-    <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-white shadow-2xl overflow-hidden">
-      <div class="px-6 py-5 bg-slate-900 text-white text-center">
-        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-blue-600/20 text-blue-300">
-          <i data-lucide="lock-keyhole" class="h-6 w-6"></i>
-        </div>
-        <h2 class="text-lg font-extrabold">생산현황 통합 관리 시스템</h2>
-        <p class="mt-1 text-xs text-slate-400">시작하려면 PIN 번호를 입력하세요</p>
-      </div>
-      <div class="p-6">
-        <label for="launchPinInput" class="mb-2 block text-xs font-bold text-slate-700">PIN 번호</label>
-        <input type="password" id="launchPinInput" maxlength="8" inputmode="numeric"
-          autocomplete="current-password" placeholder="PIN 입력"
-          onkeydown="if(event.key==='Enter'){event.preventDefault();submitLaunchLogin();}"
-          class="w-full rounded-xl border border-slate-300 px-3 py-3 text-center text-xl font-extrabold tracking-widest outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20" />
-        <p id="launchLoginError" class="mt-2 hidden text-center text-xs font-bold text-rose-600">
-          PIN 번호가 일치하지 않습니다.
-        </p>
-        <button type="button" onclick="submitLaunchLogin()"
-          class="mt-4 w-full rounded-xl bg-blue-600 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-blue-700">
-          시스템 시작
-        </button>
-      </div>
-    </div>
-  </div>
 
   <!-- 상단 네비게이션 헤더 -->
   <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
@@ -700,11 +673,18 @@
           </div>
         </div>
 
-        <button onclick="exportInspectionCSV()"
-          class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
-          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-          <span>검사포장 CSV 내보내기</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openInspectionFormModal()"
+            class="flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold shadow-sm transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>검사포장실적 신규 등록</span>
+          </button>
+          <button onclick="exportInspectionCSV()"
+            class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>검사포장 CSV 내보내기</span>
+          </button>
+        </div>
       </div>
 
       <!-- 일괄 입력 카드 -->
@@ -1853,6 +1833,98 @@
           </table>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- 2-B. 검사포장실적 신규 등록/수정 모달 -->
+  <div id="modalInspection" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <h3 id="modalInspTitle" class="text-base sm:text-lg font-bold flex items-center gap-2">
+          <i data-lucide="package-check" class="w-5 h-5 text-violet-400"></i>
+          <span>검사포장실적 신규 등록</span>
+        </h3>
+        <button type="button" onclick="closeModal('modalInspection')" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="formInspectionModal" onsubmit="handleSaveInspectionModal(event)" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="inspModalEditId" value="" />
+
+        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+          <div class="text-xs font-extrabold text-violet-700 uppercase tracking-wider">1. 작업 기본정보</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">작업 일자 *</label>
+              <input type="date" id="inspModalDate" required onchange="updateInspModalDuplicateNotice()" 
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold bg-white focus:ring-2 focus:ring-violet-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-amber-800 mb-1">주/야간 구분 *</label>
+              <select id="inspModalShift" required onchange="updateInspModalDuplicateNotice()" 
+                class="w-full px-3 py-2 rounded-lg border border-amber-400 text-sm font-bold bg-amber-50 text-amber-950 focus:ring-2 focus:ring-violet-500">
+                <option value="주간">주간</option>
+                <option value="야간">야간</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-violet-800 mb-1">라인 구분 (5대 공정) *</label>
+              <select id="inspModalLine" required onchange="onInspModalLineChange()"
+                class="w-full px-3 py-2 rounded-lg border border-violet-300 text-sm font-bold bg-violet-50 text-violet-950 focus:ring-2 focus:ring-violet-500">
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">근무시간 (hr)</label>
+              <input type="number" step="0.5" min="0" id="inspModalHours" value="9.5" placeholder="예: 9.5"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold bg-white focus:ring-2 focus:ring-violet-500 tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">작업자 (쉼표 구분)</label>
+              <input type="text" id="inspModalWorkers" placeholder="예: 김민수, 박지영"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-violet-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">특이사항 / 비고</label>
+              <input type="text" id="inspModalRemarks" placeholder="예: 특이사항 없음 / 긴급출하 대응"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-violet-500" />
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-extrabold text-violet-700 uppercase tracking-wider">2. 품목별 검사포장 수량 입력 (EA)</div>
+              <p class="text-[11px] text-slate-500 mt-0.5">생산수량이 있는 품목만 입력하면 됩니다. (미입력 또는 0은 제외)</p>
+            </div>
+            <div class="flex items-center gap-2 bg-violet-50 px-3 py-1.5 rounded-lg border border-violet-200">
+              <span class="text-xs font-bold text-violet-800">라인 합계수량:</span>
+              <span id="inspModalTotalQty" class="text-base font-extrabold text-violet-700 tabular-nums">0 EA</span>
+            </div>
+          </div>
+
+          <div id="inspModalExistingNotice" class="hidden px-3.5 py-2 rounded-lg bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900">
+            해당 일자·주/야간·라인에 이미 등록된 실적이 있습니다. 저장 시 기존 실적을 덮어쓸 수 있습니다.
+          </div>
+
+          <div id="inspModalItemsGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeModal('modalInspection')"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-100">
+            취소
+          </button>
+          <button type="submit"
+            class="px-6 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-bold shadow-md transition">
+            검사포장실적 저장
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -4711,24 +4783,6 @@
       saveAllState();
       document.getElementById("newAdminPin").value = "";
       showToast("관리자 PIN 번호가 변경되었습니다.");
-    }
-
-    function submitLaunchLogin() {
-      const input = document.getElementById("launchPinInput");
-      const error = document.getElementById("launchLoginError");
-      const pin = input ? input.value.trim() : "";
-      if (pin === state.adminPin) {
-        if (error) error.classList.add("hidden");
-        const modal = document.getElementById("modalLaunchLogin");
-        if (modal) modal.remove();
-        if (input) input.value = "";
-        return;
-      }
-      if (error) error.classList.remove("hidden");
-      if (input) {
-        input.value = "";
-        input.focus();
-      }
     }
 
     function checkAdminPermission() {
@@ -8061,11 +8115,14 @@
 
     // ==================== 검사포장실적 폼 · 매트릭스 · 집계 ====================
     function initInspectionDropdowns() {
-      const sel = document.getElementById("inspLineSelect");
-      if (!sel) return;
-      const prev = sel.value;
-      sel.innerHTML = INSP_LINES.map(l => `<option value="${escapeAttr(l.line)}">${escapeAttr(l.line)}</option>`).join("");
-      if (prev && INSP_LINES.some(l => l.line === prev)) sel.value = prev;
+      const optionsHtml = INSP_LINES.map(l => `<option value="${escapeAttr(l.line)}">${escapeAttr(l.line)}</option>`).join("");
+      ["inspLineSelect", "inspModalLine"].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = optionsHtml;
+        if (prev && INSP_LINES.some(l => l.line === prev)) sel.value = prev;
+      });
     }
 
     function loadInspectionBatchForm() {
@@ -8170,6 +8227,222 @@
       renderDashboard();
       const totalSavedQty = Object.values(quantities).reduce((a, b) => a + (Number(b) || 0), 0);
       showToast(`${dateStr} · ${shiftVal} · ${lineName} 실적 저장 완료 (합계 ${totalSavedQty.toLocaleString()} EA)`);
+    }
+
+    // ---- 검사포장실적 신규 등록/수정 모달 제어 ----
+    function openInspectionFormModal(editId = null) {
+      initInspectionDropdowns();
+      const form = document.getElementById("formInspectionModal");
+      if (form) form.reset();
+      document.getElementById("inspModalEditId").value = editId || "";
+
+      const titleEl = document.getElementById("modalInspTitle");
+      const dateEl = document.getElementById("inspModalDate");
+      const shiftEl = document.getElementById("inspModalShift");
+      const lineEl = document.getElementById("inspModalLine");
+      const hoursEl = document.getElementById("inspModalHours");
+      const workersEl = document.getElementById("inspModalWorkers");
+      const remarksEl = document.getElementById("inspModalRemarks");
+
+      if (editId) {
+        const rec = state.inspection.find(r => r.id === editId);
+        if (!rec) return;
+        if (titleEl) titleEl.innerHTML = `<i data-lucide="edit-3" class="w-5 h-5 text-violet-400"></i><span>검사포장실적 수정</span>`;
+        if (dateEl) dateEl.value = rec.date || getYesterdayDateStr();
+        if (shiftEl) shiftEl.value = rec.shift === "야간" ? "야간" : "주간";
+        if (lineEl) lineEl.value = INSP_LINES.some(l => l.line === rec.line) ? rec.line : INSP_LINES[0].line;
+        if (hoursEl) hoursEl.value = rec.hours ?? 9.5;
+        if (workersEl) workersEl.value = rec.workers || "";
+        if (remarksEl) remarksEl.value = rec.remarks || "";
+        renderInspModalItemsGrid(lineEl?.value || INSP_LINES[0].line, rec.quantities || {});
+      } else {
+        if (titleEl) titleEl.innerHTML = `<i data-lucide="plus-circle" class="w-5 h-5 text-violet-400"></i><span>검사포장실적 신규 등록</span>`;
+        const defaultDate = document.getElementById("inspDate")?.value || getYesterdayDateStr();
+        const defaultShift = document.getElementById("inspShift")?.value === "야간" ? "야간" : "주간";
+        const defaultLine = document.getElementById("inspLineSelect")?.value || INSP_LINES[0].line;
+        if (dateEl) dateEl.value = defaultDate;
+        if (shiftEl) shiftEl.value = defaultShift;
+        if (lineEl) lineEl.value = INSP_LINES.some(l => l.line === defaultLine) ? defaultLine : INSP_LINES[0].line;
+        if (hoursEl) hoursEl.value = 9.5;
+        if (workersEl) workersEl.value = "";
+        if (remarksEl) remarksEl.value = "";
+        renderInspModalItemsGrid(lineEl?.value || INSP_LINES[0].line, {});
+      }
+
+      updateInspModalDuplicateNotice();
+      openModal("modalInspection");
+    }
+
+    function renderInspModalItemsGrid(lineName, quantities = {}) {
+      const grid = document.getElementById("inspModalItemsGrid");
+      if (!grid) return;
+      const lineObj = INSP_LINES.find(l => l.line === lineName) || INSP_LINES[0];
+      grid.innerHTML = lineObj.items.map((itemName, i) => {
+        const val = Number(quantities[itemName]) || 0;
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+            <label for="inspModalItem-${i}" class="text-xs font-bold text-slate-800 truncate">${escapeAttr(itemName)}</label>
+            <input type="number" min="0" step="1" id="inspModalItem-${i}" data-modal-item="${escapeAttr(itemName)}"
+              value="${val}" oninput="recalcInspModalTotal()"
+              class="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right text-xs font-extrabold text-violet-900 tabular-nums focus:ring-2 focus:ring-violet-500" />
+          </div>
+        `;
+      }).join("");
+      recalcInspModalTotal();
+    }
+
+    function onInspModalLineChange() {
+      const lineName = document.getElementById("inspModalLine")?.value || INSP_LINES[0].line;
+      renderInspModalItemsGrid(lineName, {});
+      updateInspModalDuplicateNotice();
+    }
+
+    function recalcInspModalTotal() {
+      let sum = 0;
+      document.querySelectorAll("#inspModalItemsGrid input[data-modal-item]").forEach(inp => {
+        sum += Number(inp.value) || 0;
+      });
+      const el = document.getElementById("inspModalTotalQty");
+      if (el) el.textContent = `${sum.toLocaleString()} EA`;
+    }
+
+    function updateInspModalDuplicateNotice() {
+      const noticeEl = document.getElementById("inspModalExistingNotice");
+      if (!noticeEl) return;
+      const editId = document.getElementById("inspModalEditId")?.value || "";
+      const dateStr = document.getElementById("inspModalDate")?.value || "";
+      const shiftVal = document.getElementById("inspModalShift")?.value === "야간" ? "야간" : "주간";
+      const lineName = document.getElementById("inspModalLine")?.value || "";
+      const dup = state.inspection.find(r =>
+        r.id !== editId &&
+        String(r.date || "").trim() === dateStr &&
+        (r.shift === "야간" ? "야간" : "주간") === shiftVal &&
+        r.line === lineName
+      );
+      noticeEl.classList.toggle("hidden", !dup);
+    }
+
+    function applyInspectionModalSave(payload, editId) {
+      const targetIdx = editId
+        ? state.inspection.findIndex(r => r.id === editId)
+        : state.inspection.findIndex(r =>
+            String(r.date || "").trim() === payload.date &&
+            r.line === payload.line &&
+            (r.shift === "야간" ? "야간" : "주간") === payload.shift
+          );
+
+      if (targetIdx !== -1) {
+        // 다른 중복 레코드가 있을 경우 정리
+        state.inspection = state.inspection.filter((r, idx) =>
+          idx === targetIdx ||
+          !(String(r.date || "").trim() === payload.date &&
+            r.line === payload.line &&
+            (r.shift === "야간" ? "야간" : "주간") === payload.shift)
+        );
+        const finalIdx = state.inspection.findIndex(r =>
+          (editId && r.id === editId) ||
+          (String(r.date || "").trim() === payload.date &&
+            r.line === payload.line &&
+            (r.shift === "야간" ? "야간" : "주간") === payload.shift)
+        );
+        if (finalIdx !== -1) state.inspection[finalIdx] = payload;
+        else state.inspection.push(payload);
+      } else {
+        state.inspection.push(payload);
+      }
+
+      // 상단 폼/매트릭스/기간 집계 필터를 저장한 일자·조·라인으로 동기화
+      const dateEl = document.getElementById("inspDate");
+      const shiftEl = document.getElementById("inspShift");
+      const lineEl = document.getElementById("inspLineSelect");
+      if (dateEl) dateEl.value = payload.date;
+      if (shiftEl) shiftEl.value = payload.shift;
+      if (lineEl) lineEl.value = payload.line;
+
+      const savedMonth = payload.date.slice(0, 7);
+      const savedYear = payload.date.slice(0, 4);
+      const mMonthEl = document.getElementById("inspMatrixMonth");
+      const mShiftEl = document.getElementById("inspMatrixShift");
+      const pMonthEl = document.getElementById("inspPeriodMonth");
+      const pDateEl = document.getElementById("inspPeriodDate");
+      const pWeekEl = document.getElementById("inspPeriodWeekAnchor");
+      const pYearEl = document.getElementById("inspPeriodYear");
+      const pShiftEl = document.getElementById("inspPeriodShift");
+      if (mMonthEl && savedMonth) mMonthEl.value = savedMonth;
+      if (mShiftEl && mShiftEl.value !== "전체" && mShiftEl.value !== payload.shift) mShiftEl.value = "전체";
+      if (pMonthEl && savedMonth) pMonthEl.value = savedMonth;
+      if (pDateEl) pDateEl.value = payload.date;
+      if (pWeekEl) pWeekEl.value = payload.date;
+      if (pYearEl && savedYear) {
+        populateDashYearOptions();
+        pYearEl.value = savedYear;
+      }
+      if (pShiftEl && pShiftEl.value !== "전체" && pShiftEl.value !== payload.shift) pShiftEl.value = "전체";
+
+      saveAllState();
+      closeModal("modalInspection");
+      loadInspectionBatchForm();
+      renderInspectionMatrix();
+      renderInspectionPeriodSummary();
+      renderDashboard();
+      const totalSavedQty = Object.values(payload.quantities).reduce((a, b) => a + (Number(b) || 0), 0);
+      showToast(`${payload.date} · ${payload.shift} · ${payload.line} ${editId ? "수정" : "신규 등록"} 완료 (합계 ${totalSavedQty.toLocaleString()} EA)`);
+    }
+
+    function handleSaveInspectionModal(e) {
+      e.preventDefault();
+      const editId = document.getElementById("inspModalEditId")?.value || "";
+      const dateStr = (document.getElementById("inspModalDate")?.value || "").trim();
+      const shiftVal = document.getElementById("inspModalShift")?.value === "야간" ? "야간" : "주간";
+      const lineName = (document.getElementById("inspModalLine")?.value || "").trim();
+      if (!dateStr || !lineName) {
+        showToast("작업 일자, 주/야간, 라인을 선택하세요.", "error");
+        return;
+      }
+
+      const quantities = {};
+      document.querySelectorAll("#inspModalItemsGrid input[data-modal-item]").forEach(inp => {
+        const item = inp.getAttribute("data-modal-item");
+        const qty = Number(inp.value) || 0;
+        if (item && qty > 0) quantities[item] = qty;
+      });
+
+      const payload = {
+        id: `insp-${dateStr}-${shiftVal}-${lineName}`,
+        date: dateStr,
+        shift: shiftVal,
+        line: lineName,
+        hours: Number(document.getElementById("inspModalHours")?.value) || 0,
+        workers: (document.getElementById("inspModalWorkers")?.value || "").trim(),
+        remarks: (document.getElementById("inspModalRemarks")?.value || "").trim(),
+        quantities
+      };
+
+      const existingDup = state.inspection.find(r =>
+        r.id !== editId &&
+        String(r.date || "").trim() === dateStr &&
+        (r.shift === "야간" ? "야간" : "주간") === shiftVal &&
+        r.line === lineName
+      );
+
+      if (existingDup) {
+        showCustomConfirm(
+          `${dateStr} · ${shiftVal} · ${lineName}에 이미 등록된 실적이 있습니다.
+새로 입력한 내용으로 덮어써서 저장하시겠습니까?`,
+          {
+            title: "기존 실적 덮어쓰기",
+            okText: "덮어쓰기 저장",
+            danger: false,
+            onResult: (ok) => {
+              if (!ok) return;
+              applyInspectionModalSave(payload, editId);
+            }
+          }
+        );
+        return;
+      }
+
+      applyInspectionModalSave(payload, editId);
     }
 
     function getAllInspMatrixKeys() {
@@ -11389,8 +11662,6 @@
     // ==================== 초기 실행 ====================
     window.addEventListener("DOMContentLoaded", () => {
       loadState();
-      const launchPinInput = document.getElementById("launchPinInput");
-      if (launchPinInput) launchPinInput.focus();
       const inspDateEl = document.getElementById("inspDate");
       if (inspDateEl && !inspDateEl.value) inspDateEl.value = getYesterdayDateStr();
       initMachiningPeriodDefaults();
